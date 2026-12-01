@@ -1,0 +1,36 @@
+name: profile
+on:
+  schedule:
+    - cron: "17 20 * * *" # 03:17 WIB
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+concurrency: profile
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - run: node --test
+      - run: node build.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - uses: Platane/snk/svg-only@d8f6715049803e982ee5ff501b6b9b7d5deeb09b # v3.5.0
+        with:
+          github_user_name: ${{ github.repository_owner }}
+          outputs: |
+            dist/snake-dark.svg?color_snake=#e3b341&color_dots=#10141b,#1d3a26,#2f6b3d,#4fae5f,#7ee787
+            dist/snake-light.svg?color_snake=#8f5d00&color_dots=#e4e2dc,#b5dcbd,#7cbd8a,#459c59,#1a7f33
+      - run: |
+          git add dist
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update profile SVGs"
+          git push
